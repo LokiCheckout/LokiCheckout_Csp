@@ -69,10 +69,9 @@ class AlpineCspTemplateTest extends TestCase
 
     private function createBlock(LayoutInterface $layout, array $data = []): Template
     {
-        $block = $layout->createBlock(Template::class, 'loki.alpinejs', ['data' => $data]);
-        $block->setTemplate('LokiCheckout_Csp::alpine-csp.phtml');
+        $data['template'] = 'LokiCheckout_Csp::alpine-csp.phtml';
 
-        return $block;
+        return $layout->createBlock(Template::class, 'loki.alpinejs', ['data' => $data]);
     }
 
     private function createLayout(): LayoutInterface
