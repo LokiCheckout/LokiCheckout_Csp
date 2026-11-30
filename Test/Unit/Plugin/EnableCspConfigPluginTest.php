@@ -5,6 +5,7 @@ namespace LokiCheckout\Csp\Test\Unit\Plugin;
 use LokiCheckout\Csp\Plugin\EnableCspConfigPlugin;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class EnableCspConfigPluginTest extends TestCase
@@ -200,6 +201,85 @@ class EnableCspConfigPluginTest extends TestCase
 
         $scopeConfig = $this->getScopeConfig(['store|default' => true]);
         $this->assertSame('1', $plugin->afterGetValue($scopeConfig, '1', 'csp/mode/admin/report_only', 'store', 'default'));
+    }
+
+    public function testIgnoresNonStringPaths(): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => true]);
+        $plugin = $this->getPlugin();
+
+        $this->assertSame('foo', $plugin->afterGetValue($scopeConfig, 'foo', null, 'store', 'default'));
+    }
+
+    public function testStringZeroEnabledFlagCountsAsDisabled(): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => '0']);
+        $plugin = $this->getPlugin();
+
+        $this->assertSame('1', $plugin->afterGetValue($scopeConfig, '1', self::REPORT_ONLY_PATH, 'store', 'default'));
+    }
+
+    public function testReplacesScalarCheckoutPolicyWithScriptPolicy(): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => true]);
+        $plugin = $this->getPlugin();
+
+        $result = $plugin->afterGetValue(
+            $scopeConfig,
+            'invalid',
+            'csp/policies/storefront_checkout_index_index',
+            'store',
+            'default'
+        );
+
+        $this->assertSame(
+            ['scripts' => ['policy_id' => 'script-src', 'inline' => 0, 'event_handlers' => 1, 'eval' => 0]],
+            $result
+        );
+    }
+
+    public function testKeepsCheckoutPolicyWhenDisabled(): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => false]);
+        $plugin = $this->getPlugin();
+        $policies = ['scripts' => ['policy_id' => 'script-src', 'inline' => 1, 'eval' => 1]];
+
+        $this->assertSame(
+            $policies,
+            $plugin->afterGetValue($scopeConfig, $policies, 'csp/policies/storefront_checkout_index_index', 'store', 'default')
+        );
+    }
+
+    #[DataProvider('getReportUriPaths')]
+    public function testKeepsReportUri(string $path): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => true]);
+        $plugin = $this->getPlugin();
+
+        $this->assertSame(
+            'https://example.com/csp',
+            $plugin->afterGetValue($scopeConfig, 'https://example.com/csp', $path, 'store', 'default')
+        );
+    }
+
+    public static function getReportUriPaths(): array
+    {
+        return [
+            ['csp/mode/storefront/report_uri'],
+            ['csp/mode/storefront_checkout_index_index/report_uri'],
+        ];
+    }
+
+    public function testGlobalPolicyWithoutValueOnCheckoutIsAValidScriptSrcPolicy(): void
+    {
+        $scopeConfig = $this->getScopeConfig(['store|default' => true]);
+        $plugin = $this->getPlugin('checkout_index_index');
+
+        $result = $plugin->afterGetValue($scopeConfig, null, 'csp/policies/storefront', 'store', 'default');
+
+        $this->assertSame('script-src', $result['scripts']['policy_id']);
+        $this->assertSame(0, $result['scripts']['inline']);
+        $this->assertSame(0, $result['scripts']['eval']);
     }
 
     private function getPlugin(string $fullActionName = 'checkout_index_index'): EnableCspConfigPlugin
