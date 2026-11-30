@@ -1,6 +1,8 @@
 {
   "ignore": [
     "LokiCheckout_Core",
-    "loki-checkout/magento2-core"
+    "loki-checkout/magento2-core",
+    "Loki_Base",
+    "loki/magento2-base"
   ]
 }
