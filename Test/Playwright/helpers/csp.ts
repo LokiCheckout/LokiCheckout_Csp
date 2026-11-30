@@ -78,6 +78,22 @@ export async function getCspHeader(response: Response, name: string): Promise<st
         .join(';');
 }
 
+/**
+ * Apply a coupon code via the Loki coupon component and wait for the server to handle it
+ */
+export async function applyCouponCode(page: Page, code: string) {
+    const component = page.locator('[x-data="LokiCheckoutCouponCodeComponent"]');
+    await component.locator('summary').click();
+
+    const input = component.locator('input[name="coupon_code"]');
+    await expect(input).toBeVisible();
+    await input.fill(code);
+
+    const response = page.waitForResponse(/loki_components\/index\/html/);
+    await component.getByRole('button', {name: 'Apply'}).click();
+    await response;
+}
+
 export function getDirective(policy: string, name: string): string {
     return policy.split(';')
         .map(directive => directive.trim())

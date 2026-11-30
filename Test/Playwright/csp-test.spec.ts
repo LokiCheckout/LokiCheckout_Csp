@@ -1,8 +1,9 @@
-import {PaymentMethod, PlaceOrderButton, ShippingMethod, SuccessPage} from '@loki-checkout/checkout-objects';
+import {Field, PaymentMethod, PlaceOrderButton, ShippingMethod, SuccessPage} from '@loki-checkout/checkout-objects';
 import {test, expect} from '@loki/test';
 import merge from '@loki/util/merge';
 import config, {themes} from './config/config';
 import {
+    applyCouponCode,
     collectCspViolations,
     getCspHeader,
     getCspViolations,
@@ -77,19 +78,70 @@ test.describe('LokiCheckout_Csp test', () => {
 
             expect(getPageErrors(), 'Uncaught page errors').toEqual([]);
         });
+
+        test(`should load the checkout of a logged-in customer without page errors (${theme.name})`, async ({page, context}) => {
+            const getPageErrors = trackPageErrors(page);
+            await collectCspViolations(page);
+            const loggedInConfig = merge(config, {customer: {login: true}});
+            await setupThemedCheckout(page, context, loggedInConfig, theme);
+            await openPage(page, '/checkout/');
+
+            if (!theme.theme.startsWith('Hyva/')) {
+                await expect(page.locator('.page-header .authorization-link')).toContainText('Sign Out');
+                await expect(page.locator('[data-bind]')).toHaveCount(0);
+            }
+
+            expect(await getCspViolations(page), 'CSP violations').toEqual([]);
+            expect(getPageErrors(), 'Uncaught page errors').toEqual([]);
+        });
+
+        test(`should show checkout messages without CSP violations (${theme.name})`, async ({page, context}) => {
+            const getPageErrors = trackPageErrors(page);
+            await collectCspViolations(page);
+            await setupThemedCheckout(page, context, config, theme);
+
+            await applyCouponCode(page, 'LOKI-CSP-DOES-NOT-EXIST');
+
+            await expect(page.getByText('Failed to apply coupon code')).toBeVisible();
+            expect(await getCspViolations(page), 'CSP violations').toEqual([]);
+            expect(getPageErrors(), 'Uncaught page errors').toEqual([]);
+        });
+
+        test(`should keep the configured report URI on the checkout (${theme.name})`, async ({page, context}) => {
+            const reportConfig = merge(config, {
+                config: {'csp/mode/storefront_checkout_index_index/report_uri': 'https://example.com/csp-report'},
+            });
+            await setupThemedCheckout(page, context, reportConfig, theme);
+            const response = await openPage(page, '/checkout/');
+
+            const enforced = await getCspHeader(response, 'Content-Security-Policy');
+            expect(getDirective(enforced, 'report-uri')).toContain('https://example.com/csp-report');
+            expect(getDirective(enforced, 'script-src')).not.toContain(`'unsafe-inline'`);
+        });
+
+        test(`should handle checkout interactions without CSP violations (${theme.name})`, async ({page, context}) => {
+            const getPageErrors = trackPageErrors(page);
+            await collectCspViolations(page);
+            const interactionConfig = merge(config, {
+                config: {
+                    'carriers/freeshipping/active': 1,
+                    'carriers/freeshipping/free_shipping_subtotal': 0,
+                    'payment/banktransfer/active': 1,
+                },
+            });
+            await setupThemedCheckout(page, context, interactionConfig, theme);
+
+            const firstname = new Field(page, 'shipping.firstname');
+            await firstname.fill('Content');
+            await firstname.expectValue('Content');
+
+            await new ShippingMethod(page, 'flatrate_flatrate').select();
+            await new ShippingMethod(page, 'freeshipping_freeshipping').select();
+            await new PaymentMethod(page, 'checkmo').select();
+            await new PaymentMethod(page, 'banktransfer').select();
+
+            expect(await getCspViolations(page), 'CSP violations').toEqual([]);
+            expect(getPageErrors(), 'Uncaught page errors').toEqual([]);
+        });
     }
-
-    test('should load the Luma checkout of a logged-in customer without page errors', async ({page, context}) => {
-        const getPageErrors = trackPageErrors(page);
-        await collectCspViolations(page);
-        const loggedInConfig = merge(config, {customer: {login: true}});
-        await setupThemedCheckout(page, context, loggedInConfig, themes[0]);
-        await openPage(page, '/checkout/');
-
-        await expect(page.locator('.page-header .authorization-link')).toContainText('Sign Out');
-        await expect(page.locator('[data-bind]')).toHaveCount(0);
-
-        expect(await getCspViolations(page), 'CSP violations').toEqual([]);
-        expect(getPageErrors(), 'Uncaught page errors').toEqual([]);
-    });
 });
