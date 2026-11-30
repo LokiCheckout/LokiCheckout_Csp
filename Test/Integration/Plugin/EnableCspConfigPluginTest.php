@@ -56,6 +56,32 @@ class EnableCspConfigPluginTest extends TestCase
         $this->assertStringContainsString("'nonce-" . $nonce . "'", $scriptSrc);
     }
 
+    #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
+    #[ConfigFixture('csp/mode/storefront_checkout_index_index/report_uri', 'https://example.com/csp-report', 'store', 'default')]
+    public function testKeepsReportUriOnCheckout(): void
+    {
+        $this->setFullActionName('checkout', 'index', 'index');
+
+        $configured = ObjectManager::getInstance()->get(ModeConfigManagerInterface::class)->getConfigured();
+        $this->assertFalse($configured->isReportOnly());
+        $this->assertSame('https://example.com/csp-report', $configured->getReportUri());
+
+        $header = $this->renderCspHeader();
+        $this->assertStringContainsString('report-uri https://example.com/csp-report', $header);
+    }
+
+    #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
+    #[ConfigFixture('csp/policies/storefront_checkout_index_index/scripts/hosts/psp', 'https://psp.example.com', 'store', 'default')]
+    public function testKeepsCheckoutSpecificScriptHosts(): void
+    {
+        $this->setFullActionName('checkout', 'index', 'index');
+
+        $scriptSrc = $this->getDirective($this->renderCspHeader(), 'script-src');
+        $this->assertStringContainsString('https://psp.example.com', $scriptSrc);
+        $this->assertStringNotContainsString("'unsafe-inline'", $scriptSrc);
+        $this->assertStringNotContainsString("'unsafe-eval'", $scriptSrc);
+    }
+
     #[ConfigFixture('loki_checkout/general/enable', 0, 'store', 'default')]
     public function testLeavesCspConfigAloneWhenLokiCheckoutIsDisabled(): void
     {
@@ -82,6 +108,18 @@ class EnableCspConfigPluginTest extends TestCase
         $request->setRouteName($route);
         $request->setControllerName($controller);
         $request->setActionName($action);
+    }
+
+    private function renderCspHeader(): string
+    {
+        $response = ObjectManager::getInstance()->create(HttpResponse::class);
+        ObjectManager::getInstance()->get(CspRendererInterface::class)->render($response);
+
+        $this->assertFalse($response->getHeader('Content-Security-Policy-Report-Only'));
+        $header = $response->getHeader('Content-Security-Policy');
+        $this->assertNotFalse($header);
+
+        return $header->getFieldValue();
     }
 
     private function getStoreValue(string $path): mixed
