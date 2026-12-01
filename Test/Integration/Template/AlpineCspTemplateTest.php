@@ -41,6 +41,7 @@ class AlpineCspTemplateTest extends TestCase
         $layout = $this->createLayout();
         $block = $this->createBlock($layout);
         $child = $layout->createBlock(Text::class, 'loki.alpinejs.test-child');
+        assert($child instanceof Text);
         $child->setText('<script src="alpine-plugin.js" defer></script>');
         $layout->setChild('loki.alpinejs', 'loki.alpinejs.test-child', 'test-child');
 
@@ -71,7 +72,10 @@ class AlpineCspTemplateTest extends TestCase
     {
         $data['template'] = 'LokiCheckout_Csp::alpine-csp.phtml';
 
-        return $layout->createBlock(Template::class, 'loki.alpinejs', ['data' => $data]);
+        $block = $layout->createBlock(Template::class, 'loki.alpinejs', ['data' => $data]);
+        assert($block instanceof Template);
+
+        return $block;
     }
 
     private function createLayout(): LayoutInterface
