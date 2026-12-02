@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.17] - 02 December 2026
+### Fixed
+- Respect the `defer` layout setting for the Alpine CSP script on Luma checkout instead of always deferring it.
+
+### Security
+- Remove configurable-product and swatch blocks from the checkout CSP nonce allowlist; neither block renders on the checkout by default.
+
 ## [2.0.16] - 26 November 2026
 ### Fixed
 - Fix `EvalError: Unable to parse bindings` on every Luma checkout page load, by removing Knockout blocks (like the header greeting) that the restrictive CSP blocks
