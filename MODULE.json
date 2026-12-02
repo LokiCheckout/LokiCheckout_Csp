@@ -48,9 +48,9 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 19,
-        "integration": 11,
-        "functional": 1
+        "unit": 30,
+        "integration": 22,
+        "functional": 0
     },
     "module_name": "LokiCheckout_Csp",
     "composer_name": "loki-checkout/magento2-csp",
