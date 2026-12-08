@@ -50,7 +50,7 @@
     "tests": {
         "unit": 30,
         "integration": 22,
-        "functional": 0
+        "functional": 8
     },
     "module_name": "LokiCheckout_Csp",
     "composer_name": "loki-checkout/magento2-csp",
