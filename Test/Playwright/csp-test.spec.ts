@@ -27,6 +27,7 @@ test.describe('LokiCheckout_Csp test', () => {
             expect(scriptSrc, 'Enforced script-src').not.toBe('');
             expect(scriptSrc).not.toContain(`'unsafe-inline'`);
             expect(scriptSrc).not.toContain(`'unsafe-eval'`);
+            expect(scriptSrc).not.toContain(`'unsafe-hashes'`);
             expect(scriptSrc).toMatch(/'nonce-[^']+'/);
 
             expect(getPageErrors(), 'Uncaught page errors').toEqual([]);

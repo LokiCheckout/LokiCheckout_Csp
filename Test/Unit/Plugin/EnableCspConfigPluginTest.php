@@ -169,7 +169,7 @@ class EnableCspConfigPluginTest extends TestCase
         );
 
         $this->assertSame(
-            ['policy_id' => 'script-src', 'self' => 1, 'inline' => 0, 'eval' => 0, 'event_handlers' => 1],
+            ['policy_id' => 'script-src', 'self' => 1, 'inline' => 0, 'eval' => 0, 'event_handlers' => 0],
             $result['scripts']
         );
         $this->assertSame(['policy_id' => 'img-src'], $result['images']);
@@ -233,7 +233,7 @@ class EnableCspConfigPluginTest extends TestCase
         );
 
         $this->assertSame(
-            ['scripts' => ['policy_id' => 'script-src', 'inline' => 0, 'event_handlers' => 1, 'eval' => 0]],
+            ['scripts' => ['policy_id' => 'script-src', 'inline' => 0, 'event_handlers' => 0, 'eval' => 0]],
             $result
         );
     }

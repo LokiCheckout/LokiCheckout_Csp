@@ -85,7 +85,7 @@ class EnableCspConfigPlugin
             'scripts' => [
                 'policy_id' => 'script-src',
                 'inline' => 0,
-                'event_handlers' => 1,
+                'event_handlers' => 0,
                 'eval' => 0,
             ]
         ];
