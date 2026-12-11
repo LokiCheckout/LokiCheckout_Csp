@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 #[AppArea('frontend')]
 class AddCspInlineScriptsTest extends TestCase
 {
+    private const TEMPLATE = 'Hyva_Theme::page/js/variables.phtml';
+
     #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
     public function testAddsNonceToAllowedBlockOnCheckout(): void
     {
@@ -27,6 +29,27 @@ class AddCspInlineScriptsTest extends TestCase
         $this->setFullActionName('checkout_index_index');
 
         $this->assertStringNotContainsString('nonce=', $this->render('messages'));
+    }
+
+    #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
+    public function testSkipsAllowedBlockWithOtherTemplate(): void
+    {
+        $this->setFullActionName('checkout_index_index');
+
+        $this->assertStringNotContainsString('nonce=', $this->render('head.js', 'Vendor_Module::injected.phtml'));
+    }
+
+    #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
+    public function testSkipsAllowedBlockWithChildBlocks(): void
+    {
+        $this->setFullActionName('checkout_index_index');
+
+        $layout = ObjectManager::getInstance()->create(LayoutInterface::class);
+        $block = $this->createBlock($layout, 'head.js', self::TEMPLATE);
+        $layout->createBlock(InlineScriptBlock::class, 'head.js.child');
+        $layout->setChild('head.js', 'head.js.child', 'child');
+
+        $this->assertStringNotContainsString('nonce=', (string)$block->toHtml());
     }
 
     #[ConfigFixture('loki_checkout/general/enable', 1, 'store', 'default')]
@@ -54,12 +77,18 @@ class AddCspInlineScriptsTest extends TestCase
         $request->setActionName($action);
     }
 
-    private function render(string $name): string
+    private function render(string $name, string $template = self::TEMPLATE): string
     {
         $layout = ObjectManager::getInstance()->create(LayoutInterface::class);
-        $block = $layout->createBlock(InlineScriptBlock::class, $name);
+
+        return (string)$this->createBlock($layout, $name, $template)->toHtml();
+    }
+
+    private function createBlock(LayoutInterface $layout, string $name, string $template): InlineScriptBlock
+    {
+        $block = $layout->createBlock(InlineScriptBlock::class, $name, ['data' => ['template' => $template]]);
         $this->assertInstanceOf(InlineScriptBlock::class, $block);
 
-        return (string)$block->toHtml();
+        return $block;
     }
 }

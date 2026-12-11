@@ -14,6 +14,15 @@ use Yireo\CspUtilities\Util\ReplaceInlineScripts;
 class AddCspInlineScriptsTest extends TestCase
 {
     private const HTML = '<script>console.log(1)</script>';
+    private const TEMPLATES = [
+        'head.js' => 'Hyva_Theme::page/js/variables.phtml',
+        'head.hyva-scripts' => 'Hyva_Theme::page/js/hyva.phtml',
+        'init.external.scripts' => 'Hyva_Theme::page/js/init-external-scripts.phtml',
+        'form-submit.set-uenc' => 'Hyva_Theme::page/js/set-uenc.phtml',
+        'script-private-content' => 'Hyva_Theme::page/js/private-content.phtml',
+        'script-cookies' => 'Hyva_Theme::page/js/cookies.phtml',
+        'script-alpine-js' => 'Hyva_Theme::page/js/alpinejs.phtml',
+    ];
 
     public function testAddsNoncesToAllowedBlockInCheckout(): void
     {
@@ -36,11 +45,55 @@ class AddCspInlineScriptsTest extends TestCase
             ['init.external.scripts'],
             ['form-submit.set-uenc'],
             ['script-private-content'],
-            ['script-alpine-js'],
             ['script-cookies'],
+        ];
+    }
+
+    #[DataProvider('getRemovedBlockNames')]
+    public function testSkipsBlocksRemovedFromAllowlist(string $name): void
+    {
+        $plugin = $this->getPlugin('checkout_index_index', true, false);
+        $this->assertSame(self::HTML, $plugin->afterToHtml($this->getBlock($name), self::HTML));
+    }
+
+    public static function getRemovedBlockNames(): array
+    {
+        return [
+            ['script-alpine-js'],
             ['head.intersection-observer-polyfill'],
             ['mobile-safari-bug-workaround'],
         ];
+    }
+
+    public function testAddsNoncesToAlternativeTemplateOfAllowedBlock(): void
+    {
+        $plugin = $this->getPlugin('checkout_index_index', true, true);
+        $block = $this->getBlock(
+            'init.external.scripts',
+            'Hyva_Theme::page/js/init-external-scripts-user-interaction-bypass.phtml'
+        );
+        $this->assertSame('replaced', $plugin->afterToHtml($block, self::HTML));
+    }
+
+    public function testSkipsAllowedBlockWithOtherTemplate(): void
+    {
+        $plugin = $this->getPlugin('checkout_index_index', true, false);
+        $block = $this->getBlock('head.js', 'Vendor_Module::injected.phtml');
+        $this->assertSame(self::HTML, $plugin->afterToHtml($block, self::HTML));
+    }
+
+    public function testSkipsAllowedBlockWithoutTemplate(): void
+    {
+        $plugin = $this->getPlugin('checkout_index_index', true, false);
+        $block = $this->getBlock('head.js', '');
+        $this->assertSame(self::HTML, $plugin->afterToHtml($block, self::HTML));
+    }
+
+    public function testSkipsAllowedBlockWithChildBlocks(): void
+    {
+        $plugin = $this->getPlugin('checkout_index_index', true, false);
+        $block = $this->getBlock('head.js', null, ['injected.child']);
+        $this->assertSame(self::HTML, $plugin->afterToHtml($block, self::HTML));
     }
 
     #[DataProvider('getProductPageBlockNames')]
@@ -146,10 +199,12 @@ class AddCspInlineScriptsTest extends TestCase
         return new AddCspInlineScripts($replaceInlineScripts, $scopeConfig, $request);
     }
 
-    private function getBlock(string $name): Template
+    private function getBlock(string $name, ?string $template = null, array $childNames = []): Template
     {
         $block = $this->createStub(Template::class);
         $block->method('getNameInLayout')->willReturn($name);
+        $block->method('getTemplate')->willReturn($template ?? self::TEMPLATES[$name] ?? 'Vendor_Module::block.phtml');
+        $block->method('getChildNames')->willReturn($childNames);
 
         return $block;
     }

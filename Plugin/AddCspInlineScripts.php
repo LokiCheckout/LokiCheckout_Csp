@@ -26,7 +26,7 @@ class AddCspInlineScripts
 
     public function afterToHtml(Template $block, $html): string
     {
-        if (false === in_array((string)$block->getNameInLayout(), $this->allowedBlocks(), true)) {
+        if (false === $this->isAllowedBlock($block)) {
             return (string)$html;
         }
 
@@ -35,6 +35,24 @@ class AddCspInlineScripts
         }
 
         return $this->replaceInlineScripts->replace((string)$html);
+    }
+
+    /**
+     * Every script in the output of an allowed block receives a valid CSP nonce, so a block is only trusted when it
+     * still renders its original template and has no child blocks whose output would be included as well
+     */
+    private function isAllowedBlock(Template $block): bool
+    {
+        $templates = $this->allowedBlocks()[(string)$block->getNameInLayout()] ?? [];
+        if ($templates === []) {
+            return false;
+        }
+
+        if (false === in_array((string)$block->getTemplate(), $templates, true)) {
+            return false;
+        }
+
+        return $block->getChildNames() === [];
     }
 
     private function isApplicable(): bool
@@ -50,19 +68,21 @@ class AddCspInlineScripts
      * Only add blocks here that render static, developer-authored scripts. Never add blocks that may contain
      * request, quote, customer or admin data (like the "messages" block), because every script in their
      * output receives a valid CSP nonce.
+     *
+     * @return array<string, string[]>
      */
     private function allowedBlocks(): array
     {
         return [
-          'head.js',
-          'head.hyva-scripts',
-          'init.external.scripts',
-          'form-submit.set-uenc',
-          'script-private-content',
-          'script-alpine-js',
-          'script-cookies',
-          'head.intersection-observer-polyfill',
-          'mobile-safari-bug-workaround',
+            'head.js' => ['Hyva_Theme::page/js/variables.phtml'],
+            'head.hyva-scripts' => ['Hyva_Theme::page/js/hyva.phtml'],
+            'init.external.scripts' => [
+                'Hyva_Theme::page/js/init-external-scripts.phtml',
+                'Hyva_Theme::page/js/init-external-scripts-user-interaction-bypass.phtml',
+            ],
+            'form-submit.set-uenc' => ['Hyva_Theme::page/js/set-uenc.phtml'],
+            'script-private-content' => ['Hyva_Theme::page/js/private-content.phtml'],
+            'script-cookies' => ['Hyva_Theme::page/js/cookies.phtml'],
         ];
     }
 }
