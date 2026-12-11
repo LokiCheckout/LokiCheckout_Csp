@@ -52,7 +52,7 @@ test.describe('LokiCheckout_Csp test', () => {
 
             await expect.poll(() => page.evaluate(() => typeof (window as any).Alpine)).toBe('object');
 
-            const alpineCspScripts = page.locator('script[src*="LokiCheckout_Csp/js/alpine-csp.min.js"]');
+            const alpineCspScripts = page.locator('script[src*="/js/alpine-csp.min.js"]');
             if (theme.theme.startsWith('Hyva/')) {
                 await expect(alpineCspScripts).toHaveCount(0);
             } else {

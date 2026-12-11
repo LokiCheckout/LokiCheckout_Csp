@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 #[AppArea('frontend')]
 class AlpineCspTemplateTest extends TestCase
 {
-    private const SCRIPT_PATTERN = '#<script src="[^"]+/LokiCheckout_Csp/js/alpine-csp\.min\.js"( defer)?></script>#';
+    private const SCRIPT_PATTERN = '#<script src="[^"]+/Loki_Components/js/alpine-csp\.min\.js"( defer)?></script>#';
 
     protected function setUp(): void
     {

@@ -18,4 +18,4 @@ if ($block->getLayout()->getBlock('alpine-js.loader')) {
 $defer = $block->hasData('defer') ? (bool)$block->getDefer() : true;
 ?>
 <?= /* @noEscape */ $childRenderer->all($block) ?>
-<script src="<?= $escaper->escapeUrl($block->getViewFileUrl("LokiCheckout_Csp::js/alpine-csp.min.js")) ?>"<?php if ($defer) : ?> defer<?php endif; ?>></script>
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl("Loki_Components::js/alpine-csp.min.js")) ?>"<?php if ($defer) : ?> defer<?php endif; ?>></script>
