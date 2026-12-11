@@ -13,6 +13,13 @@ class EnableCspConfigPlugin
     private const POLICIES_PATH = 'csp/policies/storefront_checkout_index_index';
     private const GLOBAL_REPORT_ONLY_PATH = 'csp/mode/storefront/report_only';
     private const GLOBAL_POLICIES_PATH = 'csp/policies/storefront';
+    private const PATHS = [
+        self::MODE_PATH => true,
+        self::MODE_PATH . '/report_only' => true,
+        self::POLICIES_PATH => true,
+        self::GLOBAL_REPORT_ONLY_PATH => true,
+        self::GLOBAL_POLICIES_PATH => true,
+    ];
 
     private readonly HttpRequest $request;
 
@@ -38,7 +45,7 @@ class EnableCspConfigPlugin
         $scopeType = ScopeConfigInterface::SCOPE_TYPE_DEFAULT,
         $scopeCode = null
     ) {
-        if (false === is_string($path) || false === str_starts_with($path, 'csp/')) {
+        if (false === is_string($path) || false === isset(self::PATHS[$path])) {
             return $result;
         }
 
@@ -70,10 +77,6 @@ class EnableCspConfigPlugin
     {
         if (in_array($path, [self::MODE_PATH, self::MODE_PATH . '/report_only', self::POLICIES_PATH], true)) {
             return true;
-        }
-
-        if (false === in_array($path, [self::GLOBAL_REPORT_ONLY_PATH, self::GLOBAL_POLICIES_PATH], true)) {
-            return false;
         }
 
         return $this->request->getFullActionName() === self::CHECKOUT_ACTION;

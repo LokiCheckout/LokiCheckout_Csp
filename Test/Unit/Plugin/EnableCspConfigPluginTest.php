@@ -203,6 +203,31 @@ class EnableCspConfigPluginTest extends TestCase
         $this->assertSame('1', $plugin->afterGetValue($scopeConfig, '1', 'csp/mode/admin/report_only', 'store', 'default'));
     }
 
+    #[DataProvider('getUnrelatedPaths')]
+    public function testDoesNotReadConfigOrRequestForUnrelatedPaths(string $path): void
+    {
+        $request = $this->createMock(HttpRequest::class);
+        $request->expects($this->never())->method('getFullActionName');
+        $plugin = new EnableCspConfigPlugin($request);
+
+        $scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $scopeConfig->expects($this->never())->method('getValue');
+
+        $this->assertSame('1', $plugin->afterGetValue($scopeConfig, '1', $path, 'store', 'default'));
+    }
+
+    public static function getUnrelatedPaths(): array
+    {
+        return [
+            ['web/secure/base_url'],
+            ['csp/mode/admin/report_only'],
+            ['csp/policies/admin'],
+            ['csp/mode/storefront_checkout_index_index/report_uri'],
+            ['csp/policies/storefront_cms_index_index'],
+            ['loki_checkout/general/enable'],
+        ];
+    }
+
     public function testIgnoresNonStringPaths(): void
     {
         $scopeConfig = $this->getScopeConfig(['store|default' => true]);
